@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>BODY OF THE CITY / ТЕЛО ГОРОДА</title>
+<style>
+:root{
+  --bg:#12080d;--panel:rgba(41,15,25,.72);--line:rgba(255,178,193,.28);--text:#ffd0d7;--muted:rgba(255,208,215,.62);
+  --hot:#ff4f91;--flesh:#eaa0a8;--dark:#230b14;--warn:#ff88af;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--text);touch-action:none}
+#stage{position:fixed;inset:0;width:100vw;height:100vh;display:block;background:radial-gradient(circle at 50% 45%,#36111f,#10070b 72%)}
+#grain{position:fixed;inset:0;pointer-events:none;opacity:.22;mix-blend-mode:screen;background-image:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.95" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(%23n)" opacity="0.5"/></svg>')}
+.ui{position:fixed;inset:0;pointer-events:none;transition:opacity .25s ease}.ui.hidden{opacity:0}.top{position:absolute;left:14px;right:14px;top:12px;display:flex;align-items:flex-start;gap:10px;justify-content:space-between}.brand{letter-spacing:.18em;text-transform:uppercase;font-weight:520;font-size:12px;line-height:1.35;text-shadow:0 0 16px rgba(255,79,145,.45)}.sub{margin-top:5px;color:var(--muted);font-weight:300;letter-spacing:.08em;text-transform:lowercase;font-size:10px}.stats{font-size:10px;color:var(--muted);letter-spacing:.1em;text-align:right;line-height:1.55;text-transform:uppercase}.panel{pointer-events:auto;position:absolute;left:12px;right:12px;bottom:12px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(42,14,24,.78),rgba(15,6,10,.76));backdrop-filter:blur(14px);padding:12px;box-shadow:0 0 36px rgba(255,79,145,.12)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.btn,.filelabel{position:relative;display:flex;align-items:center;justify-content:center;min-height:38px;padding:8px 10px;border:1px solid rgba(255,178,193,.34);background:rgba(255,160,180,.075);color:var(--text);letter-spacing:.12em;text-transform:uppercase;font-weight:500;font-size:10px;text-align:center;overflow:hidden}.btn:active,.filelabel:active{background:rgba(255,79,145,.18);transform:translateY(1px)}input[type=file]{display:none}.controls{margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px}.slider{border:1px solid rgba(255,178,193,.22);padding:8px;background:rgba(255,210,220,.045)}.slider label{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:5px}.slider input{width:100%;accent-color:#ff6d9f}.modes{margin-top:8px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.mode{min-height:32px;font-size:9px}.active{border-color:rgba(255,80,145,.9);box-shadow:0 0 18px rgba(255,79,145,.22);color:#fff}.hint{position:absolute;left:14px;right:14px;top:74px;color:rgba(255,208,215,.58);font-size:11px;line-height:1.45;letter-spacing:.045em;max-width:540px}.escape{border-color:rgba(255,79,145,.85);background:rgba(255,30,100,.18)}.toast{position:absolute;left:14px;right:14px;top:50%;transform:translateY(-50%);text-align:center;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,225,230,.85);text-shadow:0 0 26px rgba(255,79,145,.6);opacity:0;transition:opacity .4s ease;pointer-events:none}.toast.show{opacity:1}.mini{position:absolute;right:14px;bottom:calc(100vh - 98px);pointer-events:auto;border:1px solid var(--line);background:rgba(35,10,18,.5);padding:8px 10px;font-size:10px;letter-spacing:.12em;text-transform:uppercase}.hidden .mini{opacity:1}.hideOnly{position:absolute;right:14px;top:58px;pointer-events:auto}
+@media(min-width:720px){.panel{max-width:680px;left:50%;transform:translateX(-50%)}.grid{grid-template-columns:repeat(4,1fr)}.controls{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas><div id="grain"></div>
+<div id="ui" class="ui">
+  <div class="top"><div><div class="brand">BODY OF THE CITY<br/>ТЕЛО ГОРОДА</div><div class="sub">мы травим · дарим · копируемся · не можем покинуть</div></div><div class="stats" id="stats">skin 0<br/>thick 0<br/>city 0</div></div>
+  <button class="btn hideOnly" id="hideBtn">скрыть</button>
+  <div class="hint" id="hint">Загрузи кожу, скелет, орудие и уровень. Или включи камеру. Тяни пальцем по городу: сущности сталкиваются, меняют стили друг друга, кожа утолщается и отваливается.</div>
+  <div class="toast" id="toast">ГОРОД ОСТАЁТСЯ ВНУТРИ</div>
+  <div class="panel">
+    <div class="grid">
+      <label class="filelabel">кожа<input id="skinInput" type="file" accept="image/*" capture="environment"></label>
+      <label class="filelabel">скелет<input id="skeletonInput" type="file" accept="image/*"></label>
+      <label class="filelabel">орудие<input id="weaponInput" type="file" accept="image/*"></label>
+      <label class="filelabel">уровень<input id="levelInput" type="file" accept="image/*"></label>
+      <button class="btn" id="cameraBtn">камера</button>
+      <button class="btn" id="soundBtn">городской шум</button>
+      <button class="btn" id="enemyBtn">враги</button>
+      <button class="btn escape" id="escapeBtn">сбежать</button>
+    </div>
+    <div class="modes">
+      <button class="btn mode active" data-mode="gift">дар</button>
+      <button class="btn mode" data-mode="poison">яд</button>
+      <button class="btn mode" data-mode="tear">разрыв</button>
+    </div>
+    <div class="controls">
+      <div class="slider"><label><span>толщина</span><span id="vThick">1.0</span></label><input id="thickRate" type="range" min="0" max="3" step=".01" value="1"></div>
+      <div class="slider"><label><span>заражение</span><span id="vInfect">1.0</span></label><input id="infectRate" type="range" min="0" max="3" step=".01" value="1"></div>
+      <div class="slider"><label><span>город</span><span id="vCity">1.0</span></label><input id="cityPulse" type="range" min="0" max="3" step=".01" value="1"></div>
+      <div class="slider"><label><span>плотность</span><span id="vDensity">1.0</span></label><input id="density" type="range" min="0" max="2" step=".01" value="1"></div>
+    </div>
+  </div>
+</div>
+<button class="mini" id="showBtn" style="display:none">ui</button>
+<script>
+(()=>{
+const canvas=document.getElementById('stage'),ctx=canvas.getContext('2d',{alpha:false});
+const ui=document.getElementById('ui'),showBtn=document.getElementById('showBtn'),toast=document.getElementById('toast'),stats=document.getElementById('stats');
+let W=0,H=0,DPR=1,last=performance.now(),time=0,pointer=null,mode='gift',escape=0,audioLevel=0,ambientOn=false,camVideo=null,camOn=false;
+let skinTex=null,skelTex=null,weaponTex=null,levelTex=null,camTex=null;
+const state={thickRate:1,infectRate:1,cityPulse:1,density:1};
+const entities=[],remnants=[],particles=[],cityNodes=[];
+const flesh=['#3a111f','#5a1c31','#8d3b4e','#c87683','#f0a7ad','#ffd2d6','#ff5a93','#b66173'];
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0);buildCity();}
+window.addEventListener('resize',resize);resize();
+function rnd(a=1,b=0){return Math.random()*(a-b)+b} function clamp(v,a,b){return Math.max(a,Math.min(b,v))} function dist(a,b,c,d){return Math.hypot(a-c,b-d)}
+function msg(t){toast.textContent=t;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),1600)}
+function makeDefaultTexture(kind){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');const g=x.createRadialGradient(256,256,20,256,256,360);g.addColorStop(0,kind==='level'?'#ffd0d7':'#f3a0ad');g.addColorStop(.55,kind==='weapon'?'#ff4f91':'#8c344b');g.addColorStop(1,'#1a0710');x.fillStyle=g;x.fillRect(0,0,512,512);for(let i=0;i<900;i++){x.fillStyle=flesh[(i+kind.length)%flesh.length];x.globalAlpha=rnd(.18,.02);x.beginPath();x.ellipse(rnd(512),rnd(512),rnd(3,38),rnd(2,28),rnd(Math.PI),0,Math.PI*2);x.fill()}x.globalAlpha=.9;x.strokeStyle='rgba(255,220,225,.22)';for(let i=0;i<38;i++){x.beginPath();let y=rnd(512);x.moveTo(0,y);for(let xx=0;xx<512;xx+=20)x.lineTo(xx,y+Math.sin(xx*.04+i)*rnd(6,24));x.stroke()}return c}
+skinTex=makeDefaultTexture('skin'); skelTex=makeDefaultTexture('skeleton'); weaponTex=makeDefaultTexture('weapon'); levelTex=makeDefaultTexture('level');
+function loadImg(file,cb){const img=new Image();img.onload=()=>{const c=document.createElement('canvas');const s=768;c.width=c.height=s;const x=c.getContext('2d');x.fillStyle='#16070d';x.fillRect(0,0,s,s);const r=Math.max(s/img.width,s/img.height),iw=img.width*r,ih=img.height*r;x.drawImage(img,(s-iw)/2,(s-ih)/2,iw,ih);cb(c);};img.src=URL.createObjectURL(file)}
+['skin','skeleton','weapon','level'].forEach(k=>{document.getElementById(k+'Input').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;loadImg(f,c=>{if(k==='skin')skinTex=c;if(k==='skeleton')skelTex=c;if(k==='weapon')weaponTex=c;if(k==='level'){levelTex=c;buildCity()}spawnPlayer();msg(k.toUpperCase()+' ПРИНЯТО ГОРОДОМ')})})});
+function texColor(tex,u,v){if(!tex)return [230,150,165];const x=tex.getContext('2d');const px=x.getImageData(clamp(u,0,1)*(tex.width-1),clamp(v,0,1)*(tex.height-1),1,1).data;return [px[0],px[1],px[2]]}
+function buildCity(){cityNodes.length=0;const cols=Math.floor(9+10*state.density),rows=Math.floor(cols*H/W)+3;for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){let u=x/(cols-1),v=y/(rows-1),col=texColor(levelTex,u,v),br=(col[0]+col[1]+col[2])/765;cityNodes.push({x:u*W+rnd(-14,14),y:v*H+rnd(-14,14),h:br,size:4+br*34,infect:0,thick:rnd(.2,1.4),c:col})}}
+function spawnPlayer(){entities.length=entities.filter(e=>e.type!=='player');entities.push(makeEntity('player',W*.5,H*.58,46,'skin'))}
+function makeEntity(type,x,y,r,source='skin'){const tex=source==='weapon'?weaponTex:source==='skeleton'?skelTex:skinTex;const col=texColor(tex,Math.random(),Math.random());return {type,x,y,vx:rnd(1,-1),vy:rnd(1,-1),r,base:r,skin:tex,style:col.slice(),style2:texColor(tex,Math.random(),Math.random()),thick:rnd(.2,1.2),infect:rnd(.05,.3),rot:rnd(Math.PI*2),spin:rnd(.02,-.02),life:1,behavior:Math.floor(rnd(4)),seed:rnd(999),trail:[]}}
+function spawnEnemies(n=10){for(let i=0;i<n;i++){entities.push(makeEntity('enemy',rnd(W),rnd(H),rnd(13,32),i%2?'skin':'skeleton'))}msg('ВРАГИ РОДИЛИСЬ ИЗ КОЖИ')}
+function spawnRemnant(e){const m=makeEntity('remnant',e.x+rnd(24,-24),e.y+rnd(24,-24),rnd(6,15),'skin');m.style=e.style.slice();m.thick=e.thick*.35;m.vx=rnd(4,-4);m.vy=rnd(4,-4);entities.push(m)}
+spawnPlayer();spawnEnemies(7);
+function drawCity(dt){ctx.save();ctx.globalCompositeOperation='source-over';const bg=ctx.createRadialGradient(W*.5,H*.45,10,W*.5,H*.5,Math.max(W,H)*.75);bg.addColorStop(0,`rgb(${42+audioLevel*40},${14},${27+audioLevel*22})`);bg.addColorStop(1,'#10060a');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='lighter';for(let i=0;i<cityNodes.length;i++){const a=cityNodes[i];for(let j=i+1;j<cityNodes.length;j++){const b=cityNodes[j],d=dist(a.x,a.y,b.x,b.y);if(d<95+a.h*55){const alpha=(1-d/(120+a.h*55))*.15*(1+a.infect+b.infect);ctx.strokeStyle=`rgba(255,160,180,${alpha})`;ctx.lineWidth=.6+(a.thick+b.thick)*.12;ctx.beginPath();ctx.moveTo(a.x+Math.sin(time+a.h*9)*2,a.y);ctx.lineTo(b.x,b.y+Math.cos(time+b.h*9)*2);ctx.stroke();}}
+const pulse=Math.sin(time*2+a.h*5)*2*state.cityPulse+audioLevel*15;ctx.fillStyle=`rgba(${a.c[0]+40*a.infect},${a.c[1]*.6},${a.c[2]+80*a.infect},${.08+a.h*.18})`;ctx.beginPath();ctx.arc(a.x,a.y,Math.max(1,a.size*.08+a.thick+pulse*.06),0,Math.PI*2);ctx.fill();}
+ctx.restore();}
+function drawTextureBlob(e){const n=18+Math.floor(e.thick*5),R=e.r*(1+e.thick*.09),col=e.style,col2=e.style2;ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.rot);ctx.globalCompositeOperation=e.type==='player'?'source-over':'lighter';
+for(let layer=0;layer<3;layer++){ctx.beginPath();for(let i=0;i<n;i++){const a=i/n*Math.PI*2;const noise=Math.sin(a*3+time*1.7+e.seed)+Math.sin(a*7-time*.9+e.thick)*.45;const rr=R*(1+noise*.11+layer*.08)+audioLevel*10*(e.type==='enemy');const x=Math.cos(a)*rr,y=Math.sin(a)*rr;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.closePath();ctx.fillStyle=`rgba(${col[0]+layer*20},${col[1]+layer*8},${col[2]+layer*14},${e.type==='remnant'?.35:.42-layer*.08})`;ctx.fill();ctx.strokeStyle=`rgba(255,200,210,${.18+e.infect*.22})`;ctx.lineWidth=1+e.thick*.55;ctx.stroke()}
+ctx.globalAlpha=.72;ctx.clip();const tex=e.skin||skinTex;const s=R*2.4;try{ctx.drawImage(tex,-s/2+Math.sin(time+e.seed)*4,-s/2+Math.cos(time*.7)*4,s,s)}catch(err){}ctx.globalAlpha=1;ctx.globalCompositeOperation='lighter';for(let i=0;i<5+e.thick;i++){ctx.strokeStyle=`rgba(255,77,145,${.08+e.infect*.05})`;ctx.lineWidth=.8;ctx.beginPath();const yy=rnd(R,-R);ctx.moveTo(-R,yy);ctx.bezierCurveTo(-R/2,yy+Math.sin(time+i)*20,R/2,yy+Math.cos(time+i)*20,R,yy);ctx.stroke()}
+if(e.type==='enemy'){ctx.fillStyle='rgba(20,4,10,.85)';ctx.beginPath();ctx.arc(R*.12,-R*.05,Math.max(3,R*.18),0,Math.PI*2);ctx.fill();ctx.fillStyle='rgba(255,195,205,.75)';ctx.beginPath();ctx.arc(R*.14,-R*.07,Math.max(1,R*.055),0,Math.PI*2);ctx.fill()}
+ctx.restore();}
+function collide(a,b){const d=dist(a.x,a.y,b.x,b.y),min=a.r+b.r+(a.thick+b.thick)*2;if(d<min&&d>0){const nx=(a.x-b.x)/d,ny=(a.y-b.y)/d,imp=(min-d)/min; a.vx+=nx*imp*.45;b.vx-=nx*imp*.45;a.vy+=ny*imp*.45;b.vy-=ny*imp*.45;
+const rate=.018*state.infectRate*(1+audioLevel); const ar=a.style,br=b.style; for(let i=0;i<3;i++){const aa=ar[i]; ar[i]+= (br[i]-ar[i])*rate; br[i]+= (aa-br[i])*rate*.8;}
+a.infect=clamp(a.infect+imp*.012*state.infectRate,0,5);b.infect=clamp(b.infect+imp*.012*state.infectRate,0,5);a.thick+=imp*.02*state.thickRate;b.thick+=imp*.018*state.thickRate;if((a.thick>6.5||b.thick>6.5)&&Math.random()<.04){const e=a.thick>b.thick?a:b;spawnRemnant(e);e.thick*=.72;msg('КОЖА ОТВАЛИЛАСЬ И СТАЛА ГОРОДОМ')}}}
+function update(dt){time+=dt;escape=Math.max(0,escape-dt*.23);if(camOn&&camVideo&&camVideo.readyState>1){camTex=camVideo;if(Math.random()<.01)skinTex=camTex}
+let player=entities.find(e=>e.type==='player');if(pointer&&player){const dx=pointer.x-player.x,dy=pointer.y-player.y;player.vx+=dx*.006;player.vy+=dy*.006;player.thick+=.002*state.thickRate;if(mode==='tear'){player.infect+=.006;for(let i=0;i<2;i++)particles.push({x:pointer.x,y:pointer.y,vx:rnd(3,-3),vy:rnd(3,-3),life:1,c:player.style})}else if(mode==='poison'){player.style[0]=clamp(player.style[0]+1,0,255);player.style[2]=clamp(player.style[2]+.6,0,255)}else{player.style[1]=clamp(player.style[1]+.35,0,255)}}
+for(const e of entities){e.rot+=e.spin+Math.sin(time+e.seed)*.002;e.vx*=.985-(e.thick*.002);e.vy*=.985-(e.thick*.002);if(e.type==='enemy'){const target=player||{x:W/2,y:H/2};let dx=target.x-e.x,dy=target.y-e.y,d=Math.hypot(dx,dy)||1;const force=(.018+audioLevel*.05)*(1+e.behavior*.25);if(e.behavior===1){e.vx+=-dy/d*force;e.vy+=dx/d*force}else{e.vx+=dx/d*force;e.vy+=dy/d*force}if(Math.random()<.0015*state.density)entities.push(makeEntity('enemy',e.x+rnd(30,-30),e.y+rnd(30,-30),e.r*.65,'skin'))}
+if(e.type==='remnant'){e.life-=dt*.04;e.r*=.999}
+e.x+=e.vx*(1.2+escape*2);e.y+=e.vy*(1.2+escape*2);const margin=e.r;if(e.x<margin){e.x=margin;e.vx=Math.abs(e.vx)*.75}if(e.x>W-margin){e.x=W-margin;e.vx=-Math.abs(e.vx)*.75}if(e.y<margin){e.y=margin;e.vy=Math.abs(e.vy)*.75}if(e.y>H-margin){e.y=H-margin;e.vy=-Math.abs(e.vy)*.75}e.trail.push([e.x,e.y,e.r,e.style[0],e.style[1],e.style[2]]);if(e.trail.length>14)e.trail.shift();}
+for(let i=0;i<entities.length;i++)for(let j=i+1;j<entities.length;j++)collide(entities[i],entities[j]);
+for(const e of entities){for(const n of cityNodes){const d=dist(e.x,e.y,n.x,n.y);if(d<e.r+n.size*.35){n.infect=clamp(n.infect+.003*e.infect,0,4);n.thick=clamp(n.thick+.001*e.thick,0,8); e.thick+=.0006*state.thickRate;}}}
+for(const p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.02;p.life-=dt*.9}for(let i=particles.length-1;i>=0;i--)if(particles[i].life<=0)particles.splice(i,1);for(let i=entities.length-1;i>=0;i--)if(entities[i].life<=0&&entities[i].type==='remnant')entities.splice(i,1);
+}
+function render(dt){drawCity(dt);ctx.save();ctx.globalCompositeOperation='lighter';for(const e of entities){for(let i=0;i<e.trail.length;i++){const t=e.trail[i],a=i/e.trail.length*.08;ctx.fillStyle=`rgba(${t[3]},${t[4]},${t[5]},${a})`;ctx.beginPath();ctx.arc(t[0],t[1],t[2]*(.25+i/e.trail.length*.5),0,Math.PI*2);ctx.fill()}}ctx.restore();
+for(const e of entities)drawTextureBlob(e);
+ctx.save();ctx.globalCompositeOperation='lighter';for(const p of particles){ctx.fillStyle=`rgba(${p.c[0]},${p.c[1]},${p.c[2]},${p.life*.45})`;ctx.beginPath();ctx.arc(p.x,p.y,2+5*p.life,0,Math.PI*2);ctx.fill()}ctx.restore();
+if(pointer){ctx.save();ctx.globalCompositeOperation='lighter';ctx.strokeStyle=`rgba(255,90,145,${.45+audioLevel*.2})`;ctx.lineWidth=1;ctx.beginPath();ctx.arc(pointer.x,pointer.y,30+Math.sin(time*8)*8,0,Math.PI*2);ctx.stroke();ctx.restore()}
+if(escape>0){ctx.save();ctx.globalCompositeOperation='source-over';ctx.fillStyle=`rgba(255,210,218,${escape*.23})`;ctx.fillRect(0,0,W,H);ctx.translate(W/2,H/2);ctx.scale(1-escape*.45,1-escape*.45);ctx.strokeStyle=`rgba(255,80,145,${escape})`;ctx.lineWidth=2;ctx.strokeRect(-W*.42,-H*.42,W*.84,H*.84);ctx.restore()}
+stats.innerHTML=`skin ${entities.length}<br/>thick ${(entities.reduce((s,e)=>s+e.thick,0)/entities.length).toFixed(1)}<br/>city ${(cityNodes.reduce((s,n)=>s+n.infect,0)/cityNodes.length).toFixed(1)}`;
+}
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;update(dt);render(dt);requestAnimationFrame(loop)}requestAnimationFrame(loop);
+function pos(e){const t=e.touches?e.touches[0]:e;return{x:t.clientX,y:t.clientY}}
+canvas.addEventListener('pointerdown',e=>{pointer=pos(e);ui.classList.add('soft')});canvas.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')pointer=pos(e)});canvas.addEventListener('pointerup',()=>pointer=null);canvas.addEventListener('pointercancel',()=>pointer=null);
+document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{document.querySelectorAll('.mode').forEach(x=>x.classList.remove('active'));b.classList.add('active');mode=b.dataset.mode;msg('ОРУДИЕ: '+b.textContent)});
+['thickRate','infectRate','cityPulse','density'].forEach(id=>{const el=document.getElementById(id),val=document.getElementById('v'+(id==='thickRate'?'Thick':id==='infectRate'?'Infect':id==='cityPulse'?'City':'Density'));el.oninput=()=>{state[id]=parseFloat(el.value);val.textContent=state[id].toFixed(1);if(id==='density')buildCity()}});
+document.getElementById('enemyBtn').onclick=()=>spawnEnemies(8+Math.floor(state.density*8));document.getElementById('escapeBtn').onclick=()=>{escape=1;for(const e of entities){e.vx+=rnd(10,-10);e.vy+=rnd(10,-10);e.thick*=.75}msg('СБЕЖАТЬ МОЖНО ТОЛЬКО НА ВРЕМЯ')};
+document.getElementById('hideBtn').onclick=()=>{ui.classList.add('hidden');showBtn.style.display='block'};showBtn.onclick=()=>{ui.classList.remove('hidden');showBtn.style.display='none'};
+async function startCamera(){try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});camVideo=document.createElement('video');camVideo.srcObject=s;camVideo.muted=true;camVideo.playsInline=true;await camVideo.play();camOn=true;msg('КАМЕРА СТАЛА КОЖЕЙ')}catch(e){msg('КАМЕРА НЕ ДОСТУПНА: НУЖЕН HTTPS / РАЗРЕШЕНИЕ')}}
+document.getElementById('cameraBtn').onclick=startCamera;
+function startAmbient(){if(ambientOn)return;ambientOn=true;const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();const master=ac.createGain();master.gain.value=.045;master.connect(ac.destination);const osc=ac.createOscillator();osc.type='sawtooth';osc.frequency.value=48;const filt=ac.createBiquadFilter();filt.type='lowpass';filt.frequency.value=360;osc.connect(filt);filt.connect(master);osc.start();const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.08;lg.gain.value=80;lfo.connect(lg);lg.connect(filt.frequency);lfo.start();setInterval(()=>{audioLevel=.08+Math.random()*.08;if(Math.random()<.2)audioLevel+=.25},120);msg('ГОРОДСКОЙ ШУМ ВКЛЮЧЁН')
+if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{const src=ac.createMediaStreamSource(stream);const an=ac.createAnalyser();an.fftSize=256;src.connect(an);const data=new Uint8Array(an.frequencyBinCount);function read(){an.getByteFrequencyData(data);let s=0;for(let v of data)s+=v;audioLevel=clamp(s/data.length/140,0,2);requestAnimationFrame(read)}read();msg('МИКРОФОН ЗАРАЖАЕТ ГОРОД')}).catch(()=>{})}}
+document.getElementById('soundBtn').onclick=startAmbient;
+setInterval(()=>{if(Math.random()<.35*state.density&&entities.length<80)spawnEnemies(1)},2000);
+})();
+</script>
+</body>
+</html>
